@@ -1,0 +1,185 @@
+---
+title: "Modul Praktikum 8 Komputasi Statistik: Numerical Integration 2 - Metode Simpson 3/8, Boole, dan Romberg"
+output: html_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+library(reticulate)
+```
+
+> Catatan: seluruh kode sumber pada modul ini adalah kode **R**, bukan Python.
+> Agar sintaks tetap identik dengan sumber dan tidak error saat di-knit,
+> kode dipertahankan dalam chunk `{r}`. `reticulate` tetap dimuat di setup chunk.
+> Spasi sisipan hasil ekstraksi PDF (misalnya `I_ builtin`, `max _k`, `\ n`)
+> dikembalikan ke bentuk valid (`I_builtin`, `max_k`, `\n`).
+
+## 3.2 Simpson 3/8 (Contoh 1)
+
+```{r simpson-38}
+# ##############################################################
+# METODE SIMPSON 3/8
+# Numerical Integration Part 2 - Komputasi Statistik
+# ##############################################################
+
+# Definisi fungsi (bisa diganti)
+f <- function(x) exp(-x) * sin(x^2) + 3 * x^2
+
+# Batas integrasi
+a <- 0
+b <- 3
+
+# Jumlah sub-selang (harus kelipatan 3)
+n <- 300
+
+# Lebar langkah
+h <- (b - a) / n
+
+# Titik x dan nilai f(x)
+x <- numeric(n + 1)
+fx <- numeric(n + 1)
+
+for (i in 0:n) {
+  x[i + 1] <- a + i * h
+  fx[i + 1] <- f(x[i + 1])
+}
+
+# Rumus Simpson 3/8 Komposit
+S <- fx[1] + fx[n + 1]
+
+for (i in 2:n) {
+  if ((i - 1) %% 3 == 0) {
+    S <- S + 2 * fx[i]
+  } else {
+    S <- S + 3 * fx[i]
+  }
+}
+
+I_s38 <- (3 * h / 8) * S
+
+# Bandingkan dengan hasil bawaan R
+I_builtin <- integrate(f, lower = a, upper = b)$value
+
+cat("=====================================================\n")
+cat("METODE SIMPSON 3/8\n")
+cat("=====================================================\n")
+cat("Jumlah sub-selang (n):", n, "\n")
+cat("Hasil Simpson 3/8 Komposit :", I_s38, "\n")
+cat("Hasil integrate() (built-in):", I_builtin, "\n")
+cat("Galat absolut :", abs(I_builtin - I_s38), "\n")
+cat("=====================================================\n")
+```
+
+## 3.3 Boole Komposit (Contoh 2)
+
+```{r boole-komposit}
+# ##############################################################
+# METODE BOOLE RULE
+# Numerical Integration Part 2
+# ##############################################################
+
+# Definisi fungsi (bisa diganti)
+f <- function(x) exp(-x) * sin(x^2) + 3 * x^2
+
+# Batas integrasi
+a <- 1
+b <- 5
+
+# Jumlah sub-selang (harus kelipatan 4)
+n <- 400
+
+# Lebar langkah
+h <- (b - a) / n
+
+# Titik x dan nilai f(x)
+x <- numeric(n + 1)
+fx <- numeric(n + 1)
+
+for (i in 0:n) {
+  x[i + 1] <- a + i * h
+  fx[i + 1] <- f(x[i + 1])
+}
+
+# Rumus Boole Rule Komposit
+S <- 7 * fx[1] + 7 * fx[n + 1]
+
+for (i in 2:n) {
+  k <- (i - 1) %% 4
+  if (k == 1 || k == 3) {
+    S <- S + 32 * fx[i]
+  } else if (k == 2) {
+    S <- S + 12 * fx[i]
+  }
+}
+
+I_boole <- (2 * h / 45) * S
+
+# Bandingkan dengan hasil bawaan R
+I_builtin <- integrate(f, lower = a, upper = b)$value
+
+cat("=====================================================\n")
+cat("METODE BOOLE \n")
+cat("=====================================================\n")
+cat("Jumlah sub-selang (n):", n, "\n")
+cat("Hasil Boole Komposit :", I_boole, "\n")
+cat("Hasil integrate() (built-in):", I_builtin, "\n")
+cat("Galat absolut :", abs(I_builtin - I_boole), "\n")
+cat("=====================================================\n")
+```
+
+## 3.4 Romberg Integration (Contoh 3)
+
+```{r romberg-integration}
+# ##############################################################
+# METODE ROMBERG INTEGRATION
+# Numerical Integration Part 2 - Komputasi Statistik
+# ##############################################################
+
+# Definisi fungsi (bisa diganti)
+f <- function(x) exp(-x) * sin(x^2) + 3 * x^2
+
+# Batas integrasi
+a <- 0
+b <- pi / 2
+
+# Maksimum level iterasi
+max_k <- 5
+
+# Matriks kosong untuk tabel Romberg
+R <- matrix(0, nrow = max_k, ncol = max_k)
+
+# Langkah 1: Aturan Trapesium untuk setiap level
+for (k in 1:max_k) {
+  n <- 2^(k - 1)
+  h <- (b - a) / n
+  x <- seq(a, b, by = h)
+  fx <- f(x)
+  R[k, 1] <- (h / 2) * (fx[1] + 2 * sum(fx[2:n]) + fx[n + 1])
+}
+
+# Langkah 2: Richardson Extrapolation
+for (j in 2:max_k) {
+  for (k in j:max_k) {
+    R[k, j] <- R[k, j - 1] +
+      (R[k, j - 1] - R[k - 1, j - 1]) / (4^(j - 1) - 1)
+  }
+}
+
+colnames(R) <- paste0("R", 1:max_k)
+rownames(R) <- paste0("Iter-", 1:max_k)
+
+print(R)
+
+# Bandingkan dengan hasil eksak bawaan R
+I_builtin <- integrate(f, lower = a, upper = b)$value
+I_romberg <- R[max_k, max_k]
+
+cat("=====================================================\n")
+cat("METODE ROMBERG - HASIL \n")
+cat("=====================================================\n")
+cat("Level Iterasi (max_k):", max_k, "\n")
+cat("Hasil Romberg Integration :", I_romberg, "\n")
+cat("Hasil integrate() (built-in):", I_builtin, "\n")
+cat("Galat absolut :", abs(I_builtin - I_romberg), "\n")
+cat("=====================================================\n")
+```

@@ -1,0 +1,101 @@
+---
+title: "Modul 2 Data Wrangling"
+author: "Mika Alvionita Sitinjak"
+date: "09 September 2025"
+output: html_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+library(reticulate)
+```
+
+> Catatan: seluruh kode sumber pada modul ini adalah kode **R** (tidyverse/dplyr/tidyr),
+> bukan Python. Agar sintaks tetap identik dengan sumber dan tidak error saat di-knit,
+> kode dipertahankan dalam chunk `{r}`. `reticulate` tetap dimuat di setup chunk.
+
+## Menciptakan variabel baru dalam dataframe
+
+```{r buat-variabel-baru}
+library(titanic)
+library(dplyr)
+data("titanic_train")
+titanic_new <- titanic_train %>%
+ mutate(
+ AgeGroup = case_when(
+ Age < 18 ~ "Child",
+ Age >= 18 & Age < 60 ~ "Adult",
+ Age >= 60 ~ "Senior",
+ TRUE ~ "Unknown"
+ ),
+ FamilySize = SibSp + Parch + 1,
+ FamilyOnBoard = ifelse(FamilySize > 1, 1, 0)
+ )
+head(titanic_new[, c("Name", "Age", "AgeGroup", "FamilySize", "FamilyOnBoard"
+)], 10)
+```
+
+## Subsetting Data
+
+```{r subsetting-data}
+data <- titanic_train
+subset_data1 <- data %>% select(Sex, Age, Survived)
+subset_data2 <- data %>% filter(Sex == "female")
+subset_data3 <- data %>% filter(Sex == "female", Pclass == 1)
+head(subset_data1)
+head(subset_data2)
+head(subset_data3)
+```
+
+## Sorting Data
+
+```{r sorting-data}
+data("Titanic")
+titanic_df <- as.data.frame(Titanic)
+head(titanic_df)
+titanic_sorted_age <- titanic_df %>%
+ arrange(Age)
+titanic_sorted_class <- titanic_df %>%
+ arrange(desc(Class))
+titanic_sorted_combo <- titanic_df %>%
+ arrange(Survived, Age)
+head(titanic_sorted_age)
+head(titanic_sorted_class)
+head(titanic_sorted_combo)
+```
+
+## Recording Data
+
+```{r recording-data}
+data("Titanic")
+titanic_df <- as.data.frame(Titanic)
+head(titanic_df)
+recorded_data <- titanic_df[, c("Class", "Sex", "Age", "Survived", "Freq")]
+head(recorded_data)
+sum(recorded_data$Freq)
+```
+
+## Merging Data
+
+```{r merging-data}
+data1 <- titanic_train[, c("PassengerId", "Pclass", "Sex", "Age")]
+data2 <- titanic_train[, c("PassengerId", "Fare")]
+merged_data <- left_join(data1, data2, by = "PassengerId")
+head(merged_data)
+```
+
+## Reshaping Data
+
+```{r reshaping-data}
+library(tidyr)
+library(dplyr)
+data("Titanic")
+titanic_df <- as.data.frame(Titanic)
+head(titanic_df)
+titanic_wide <- titanic_df %>%
+ pivot_wider(names_from = Survived, values_from = Freq)
+head(titanic_wide)
+titanic_long <- titanic_wide %>%
+ pivot_longer(cols = c("No", "Yes"), names_to = "Survived", values_to = "Freq")
+head(titanic_long)
+```

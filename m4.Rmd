@@ -1,0 +1,175 @@
+---
+title: "Modul 4 Komputasi Statistik: Pembangkitan Bilangan Acak"
+output: html_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+library(reticulate)
+```
+
+> Catatan: modul ini disusun ulang (bukan dari PDF sumber). Kode memakai **R**,
+> konsisten dengan modul lainnya. `reticulate` tetap dimuat di setup chunk.
+
+## Seed dan reproduktibilitas
+
+```{r set-seed}
+set.seed(123)
+runif(3)
+
+set.seed(123)
+runif(3)   # sama dengan di atas karena seed sama
+```
+
+## Distribusi seragam
+
+```{r distribusi-seragam}
+set.seed(123)
+u <- runif(1000, min = 0, max = 1)
+summary(u)
+hist(u, breaks = 20, main = "Histogram runif(1000)", xlab = "u", col = "lightblue")
+```
+
+## Distribusi normal
+
+```{r distribusi-normal}
+set.seed(123)
+z <- rnorm(1000, mean = 60, sd = 2.5)
+c(mean = mean(z), sd = sd(z))
+hist(z, breaks = 20, freq = FALSE, main = "rnorm(1000, 60, 2.5)",
+     xlab = "z", col = "lightgreen")
+curve(dnorm(x, mean = 60, sd = 2.5), add = TRUE, col = "red", lwd = 2)
+```
+
+## Distribusi diskret: binomial dan Poisson
+
+```{r distribusi-diskret}
+set.seed(123)
+b <- rbinom(1000, size = 10, prob = 0.3)
+p <- rpois(1000, lambda = 4)
+
+table(b)
+table(p)
+
+par(mfrow = c(1, 2))
+barplot(table(b), main = "rbinom(1000, 10, 0.3)", col = "orange")
+barplot(table(p), main = "rpois(1000, 4)", col = "tomato")
+par(mfrow = c(1, 1))
+```
+
+## Distribusi eksponensial
+
+```{r distribusi-eksponensial}
+set.seed(123)
+e <- rexp(1000, rate = 0.5)
+c(mean = mean(e), teoritis = 1 / 0.5)
+hist(e, breaks = 30, freq = FALSE, main = "rexp(1000, 0.5)",
+     xlab = "e", col = "khaki")
+curve(dexp(x, rate = 0.5), add = TRUE, col = "red", lwd = 2)
+```
+
+## Sampling dengan sample()
+
+```{r fungsi-sample}
+set.seed(123)
+data <- 1:10
+sample(data, size = 5)                       # tanpa pengembalian
+sample(data, size = 5, replace = TRUE)       # dengan pengembalian
+sample(c("H", "T"), 10, replace = TRUE, prob = c(0.5, 0.5))
+```
+
+## Linear Congruential Generator (LCG)
+
+```{r lcg}
+lcg <- function(n, seed = 1, a = 1664525, c = 1013904223, m = 2^32) {
+  x <- numeric(n)
+  x[1] <- (a * seed + c) %% m
+  for (i in 2:n) {
+    x[i] <- (a * x[i - 1] + c) %% m
+  }
+  x / m   # skala ke (0, 1)
+}
+
+u_lcg <- lcg(1000, seed = 42)
+summary(u_lcg)
+hist(u_lcg, breaks = 20, main = "Histogram LCG", xlab = "u", col = "lightblue")
+```
+
+## Metode transformasi invers (eksponensial)
+
+```{r transformasi-invers}
+set.seed(123)
+lambda <- 0.5
+u <- runif(1000)
+x_inv <- -log(1 - u) / lambda   # F^{-1}(u) untuk Exp(lambda)
+
+c(mean = mean(x_inv), teoritis = 1 / lambda)
+hist(x_inv, breaks = 30, freq = FALSE, main = "Eksponensial via Transformasi Invers",
+     xlab = "x", col = "khaki")
+curve(dexp(x, rate = lambda), add = TRUE, col = "red", lwd = 2)
+```
+
+## Metode Box-Muller (normal)
+
+```{r box-muller}
+set.seed(123)
+n <- 5000
+u1 <- runif(n)
+u2 <- runif(n)
+
+z1 <- sqrt(-2 * log(u1)) * cos(2 * pi * u2)
+z2 <- sqrt(-2 * log(u1)) * sin(2 * pi * u2)
+
+c(mean = mean(z1), sd = sd(z1))
+hist(z1, breaks = 30, freq = FALSE, main = "Normal Baku via Box-Muller",
+     xlab = "z", col = "lightgreen")
+curve(dnorm(x), add = TRUE, col = "red", lwd = 2)
+```
+
+## Metode accept-reject
+
+```{r accept-reject}
+set.seed(123)
+# Target: f(x) = 6x(1-x) pada [0, 1] (Beta(2, 2)); proposal: U(0, 1); M = 1.5
+f <- function(x) 6 * x * (1 - x)
+M <- 1.5
+
+n_target <- 2000
+hasil <- numeric(0)
+while (length(hasil) < n_target) {
+  y <- runif(1)
+  u <- runif(1)
+  if (u <= f(y) / M) hasil <- c(hasil, y)
+}
+
+c(mean = mean(hasil), teoritis = 0.5)
+hist(hasil, breaks = 30, freq = FALSE, main = "Accept-Reject: Beta(2, 2)",
+     xlab = "x", col = "lightpink")
+curve(f(x), add = TRUE, col = "red", lwd = 2)
+```
+
+## Uji kesesuaian distribusi
+
+```{r uji-kesesuaian}
+set.seed(123)
+x <- rnorm(200)
+ks.test(x, "pnorm")
+
+qqnorm(x, main = "Q-Q Plot Normal")
+qqline(x, col = "red")
+```
+
+## Simulasi sederhana: lemparan dua dadu
+
+```{r simulasi-dadu}
+set.seed(123)
+n <- 10000
+dadu1 <- sample(1:6, n, replace = TRUE)
+dadu2 <- sample(1:6, n, replace = TRUE)
+jumlah <- dadu1 + dadu2
+
+prop <- table(jumlah) / n
+round(prop, 4)
+barplot(prop, main = "Distribusi Jumlah Dua Dadu", xlab = "Jumlah", ylab = "Proporsi",
+        col = "steelblue")
+```

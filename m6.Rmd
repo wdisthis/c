@@ -1,0 +1,88 @@
+---
+title: "Modul 6 Komputasi Statistik: Resampling Methods: Bootstrap"
+output: html_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+library(reticulate)
+```
+
+> Catatan: seluruh kode sumber pada modul ini adalah kode **R**, bukan Python.
+> Agar sintaks tetap identik dengan sumber dan tidak error saat di-knit,
+> kode dipertahankan dalam chunk `{r}`. `reticulate` tetap dimuat di setup chunk.
+
+## Contoh Kasus 1: Bootstrap Interval Kepercayaan untuk Rata-rata
+
+```{r kasus-1-bootstrap-mean}
+# Data asli
+data <- c(22.5, 21.8, 23.1, 22.9, 24.0, 21.6, 23.4, 22.1, 23.0, 22.8)
+set.seed(123)
+# Parameter bootstrap
+n_iterations <- 1000
+n_size <- length(data)
+# Menyimpan hasil bootstrap
+bootstrap_means <- numeric(n_iterations)
+for (i in 1:n_iterations) {
+ sample <- sample(data, size = n_size, replace = TRUE)
+ bootstrap_means[i] <- mean(sample)
+}
+# Hitung interval kepercayaan
+lower_bound <- quantile(bootstrap_means, 0.025)
+upper_bound <- quantile(bootstrap_means, 0.975)
+#Output Hasil
+cat(sprintf("Rata-rata data asli: %.2f\n", mean(data)))
+cat(sprintf("Interval kepercayaan 95%% untuk rata-rata: (%.2f, %.2f)\n", 
+lower_bound, upper_bound))
+```
+
+## Contoh Kasus 2: Bootstrap Interval Kepercayaan untuk Variansi
+
+```{r kasus-2-bootstrap-variansi}
+# Data asli
+data <- c(75, 80, 85, 90, 88, 92, 86)
+set.seed(123)
+# Parameter bootstrap
+n_iterations <- 1000
+n_size <- length(data)
+# Menyimpan hasil bootstrap
+bootstrap_variances <- numeric(n_iterations)
+for (i in 1:n_iterations) {
+ sample <- sample(data, size = n_size, replace = TRUE)
+ bootstrap_variances[i] <- var(sample)
+}
+# Hitung interval kepercayaan
+lower_bound <- quantile(bootstrap_variances, 0.025)
+upper_bound <- quantile(bootstrap_variances, 0.975)
+#Output Hasil
+cat(sprintf("Variansi data asli: %.2f\n", var(data)))
+cat(sprintf("Interval kepercayaan 95%% untuk variansi: (%.2f, %.2f)\n", 
+lower_bound, upper_bound))
+```
+
+## Contoh Kasus 3: Bootstrap Interval Kepercayaan untuk Koefisien Regresi
+
+```{r kasus-3-bootstrap-regresi}
+# Data asli
+x <- c(150, 160, 170, 180, 190, 200)
+y <- c(50, 60, 65, 75, 80, 90)
+set.seed(123) 
+# Parameter bootstrap
+n_iterations <- 1000
+n_size <- length(x)
+# Menyimpan hasil bootstrap
+bootstrap_slopes <- numeric(n_iterations)
+for (i in 1:n_iterations) {
+ indices <- sample(1:n_size, size = n_size, replace = TRUE)
+ x_sample <- x[indices]
+ y_sample <- y[indices]
+ model <- lm(y_sample ~ x_sample)
+ bootstrap_slopes[i] <- coef(model)[2]
+}
+# Hitung interval kepercayaan
+lower_bound <- quantile(bootstrap_slopes, 0.025)
+upper_bound <- quantile(bootstrap_slopes, 0.975)
+#Output Hasil
+cat(sprintf("Koefisien regresi data asli: %.2f\n", coef(lm(y ~ x))[2]))
+cat(sprintf("Interval kepercayaan 95%% untuk koefisien regresi: (%.2f, %.2f)\n", lower_bound, upper_bound))
+```

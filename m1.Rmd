@@ -1,0 +1,260 @@
+---
+title: "Modul 1 Komputasi Statistik: Algoritma Pemrograman Iteratif dan Pengembangan Pemrograman Fungsi R"
+output: html_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+library(reticulate)
+```
+
+> Catatan: modul ini disusun ulang (bukan dari PDF sumber). Kode memakai **R**,
+> konsisten dengan modul lainnya. `reticulate` tetap dimuat di setup chunk.
+
+# Bagian A. Algoritma Pemrograman Iteratif
+
+## Perulangan for
+
+```{r for-loop}
+for (i in 1:5) {
+  print(paste("Iterasi ke-", i))
+}
+
+# Menjumlahkan 1 sampai 10
+total <- 0
+for (i in 1:10) {
+  total <- total + i
+}
+print(total)
+```
+
+## Perulangan while
+
+```{r while-loop}
+i <- 1
+while (i <= 5) {
+  print(i^2)
+  i <- i + 1
+}
+```
+
+## Perulangan repeat, break, dan next
+
+```{r repeat-break-next}
+i <- 0
+repeat {
+  i <- i + 1
+  if (i %% 2 == 0) next   # lewati bilangan genap
+  if (i > 9) break        # berhenti setelah 9
+  print(i)
+}
+```
+
+## Faktorial secara iteratif
+
+```{r faktorial-iteratif}
+n <- 6
+hasil <- 1
+for (i in 1:n) {
+  hasil <- hasil * i
+}
+cat("Faktorial dari", n, "adalah", hasil, "\n")
+```
+
+## Deret Fibonacci
+
+```{r fibonacci-iteratif}
+n <- 10
+fib <- numeric(n)
+fib[1] <- 0
+fib[2] <- 1
+for (i in 3:n) {
+  fib[i] <- fib[i - 1] + fib[i - 2]
+}
+print(fib)
+```
+
+## Pengecekan bilangan prima
+
+```{r bilangan-prima}
+is_prima <- function(n) {
+  if (n < 2) return(FALSE)
+  if (n < 4) return(TRUE)
+  i <- 2
+  while (i * i <= n) {
+    if (n %% i == 0) return(FALSE)
+    i <- i + 1
+  }
+  TRUE
+}
+
+for (k in 1:30) {
+  if (is_prima(k)) cat(k, "")
+}
+cat("\n")
+```
+
+## Bubble sort
+
+```{r bubble-sort}
+bubble_sort <- function(x) {
+  n <- length(x)
+  for (i in 1:(n - 1)) {
+    for (j in 1:(n - i)) {
+      if (x[j] > x[j + 1]) {
+        tmp <- x[j]
+        x[j] <- x[j + 1]
+        x[j + 1] <- tmp
+      }
+    }
+  }
+  x
+}
+
+bubble_sort(c(64, 34, 25, 12, 22, 11, 90))
+```
+
+## Menghitung mean dan simpangan baku secara iteratif
+
+```{r mean-sd-iteratif}
+x <- c(12, 15, 20, 18, 14)
+n <- length(x)
+
+jumlah <- 0
+for (i in 1:n) jumlah <- jumlah + x[i]
+rata <- jumlah / n
+
+ss <- 0
+for (i in 1:n) ss <- ss + (x[i] - rata)^2
+s <- sqrt(ss / (n - 1))
+
+cat("Mean:", rata, "| SD:", s, "\n")
+cat("Cek dengan mean() dan sd():", mean(x), sd(x), "\n")
+```
+
+# Bagian B. Pengembangan Pemrograman Fungsi R
+
+## Fungsi dasar dan nilai kembalian
+
+```{r fungsi-dasar}
+luas_lingkaran <- function(r) {
+  return(pi * r^2)
+}
+luas_lingkaran(5)
+```
+
+## Argumen default dan pemanggilan dengan nama
+
+```{r argumen-default}
+sapa <- function(nama, sapaan = "Halo") {
+  paste(sapaan, nama)
+}
+sapa("Fitra")
+sapa("Fitra", sapaan = "Selamat pagi")
+```
+
+## Mengembalikan lebih dari satu nilai
+
+```{r fungsi-list}
+ringkasan <- function(x) {
+  list(
+    mean = mean(x),
+    median = median(x),
+    sd = sd(x),
+    n = length(x)
+  )
+}
+hasil <- ringkasan(c(12, 15, 20, 18, 14))
+hasil
+hasil$mean
+```
+
+## Validasi input
+
+```{r validasi-input}
+akar <- function(x) {
+  if (!is.numeric(x)) stop("x harus numerik")
+  if (any(x < 0)) warning("Ada nilai negatif, hasil NaN")
+  sqrt(x)
+}
+akar(c(4, 9, 16))
+```
+
+## Penanganan error dengan tryCatch
+
+```{r trycatch}
+hasil <- tryCatch(
+  akar("a"),
+  error = function(e) {
+    cat("Terjadi error:", conditionMessage(e), "\n")
+    NA
+  }
+)
+hasil
+```
+
+## Fungsi rekursif
+
+```{r fungsi-rekursif}
+faktorial <- function(n) {
+  if (n <= 1) return(1)
+  n * faktorial(n - 1)
+}
+faktorial(6)
+
+fibonacci <- function(n) {
+  if (n <= 1) return(n)
+  fibonacci(n - 1) + fibonacci(n - 2)
+}
+sapply(0:10, fibonacci)
+```
+
+## Argumen variabel (...)
+
+```{r argumen-titik-tiga}
+jumlahkan <- function(...) {
+  angka <- c(...)
+  sum(angka)
+}
+jumlahkan(1, 2, 3, 4, 5)
+```
+
+## Fungsi anonim dan keluarga apply
+
+```{r fungsi-anonim-apply}
+sapply(1:5, function(x) x^2)
+
+m <- matrix(1:6, nrow = 2)
+apply(m, 1, sum)   # jumlah per baris
+apply(m, 2, mean)  # rata-rata per kolom
+
+lapply(list(a = 1:5, b = c(2, 4, 6)), mean)
+```
+
+## Fungsi pembangkit fungsi (closure)
+
+```{r closure}
+buat_pangkat <- function(p) {
+  function(x) x^p
+}
+kuadrat <- buat_pangkat(2)
+kubik <- buat_pangkat(3)
+kuadrat(4)
+kubik(2)
+```
+
+## Fungsi statistik buatan sendiri
+
+```{r fungsi-statistik}
+cv <- function(x, na.rm = FALSE) {
+  sd(x, na.rm = na.rm) / mean(x, na.rm = na.rm) * 100
+}
+
+standardisasi <- function(x) {
+  (x - mean(x)) / sd(x)
+}
+
+x <- c(12, 15, 20, 18, 14)
+cv(x)
+standardisasi(x)
+```

@@ -1,0 +1,153 @@
+---
+title: "Modul Praktikum 10 Komputasi Statistika: Simulation & Monte Carlo Integration"
+output: html_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+library(reticulate)
+```
+
+> Catatan: seluruh kode sumber pada modul ini adalah kode **R**, bukan Python.
+> Agar sintaks tetap identik dengan sumber dan tidak error saat di-knit,
+> kode dipertahankan dalam chunk `{r}`. `reticulate` tetap dimuat di setup chunk.
+
+## KASUS I
+
+```{r kasus-1-monte-carlo}
+# 1. Definisikan Fungsi yang akan diintegralkan (g(x))
+g <- function(x) {
+return(exp(x^2))
+}
+
+# 2. Tentukan Parameter Monte Carlo
+a <- 0     # Batas bawah integral
+b <- 1     # Batas atas integral
+N <- 10000 # Jumlah sampel acak (semakin besar semakin baik)
+
+# 3. Langkah Implementasi Monte Carlo
+
+# a. Ambil sampel acak dari distribusi seragam U(a, b)
+# Karena a=0 dan b=1, kita bisa menggunakan runif(N)
+X <- runif(N, min = a, max = b)
+
+# b. Evaluasi fungsi g(x) pada setiap titik sampel
+Y <- g(X)
+
+# c. Hitung rata-rata sampel (Sample Mean)
+rata_rata_sampel <- mean(Y)
+
+# d. Estimasi Integral (I_hat = (b - a) * Sample Mean)
+I_estimasi_MC <- (b - a) * rata_rata_sampel
+
+# 4. Tampilkan Hasil
+print(paste("Jumlah Sampel (N):", N))
+print(paste("Estimasi Integral Monte Carlo (I_hat):", I_estimasi_MC))
+```
+
+## KASUS II
+
+```{r kasus-2-kayu-bakar}
+# 1. Definisikan Fungsi (Luas Penampang Kayu Bakar)
+# h = ketinggian (variabel integrasi)
+g <- function(h) {
+ return(0.5 * sqrt(h) * exp(-0.1 * h))
+}
+
+# 2. Tentukan Parameter Monte Carlo
+a <- 0     # Batas bawah integral (tanah)
+b <- 10    # Batas atas integral (ketinggian potong)
+N <- 50000 # Jumlah sampel acak
+
+# 3. Implementasi Monte Carlo
+
+# a. Ambil sampel acak dari distribusi seragam U(a, b)
+H <- runif(N, min = a, max = b)
+
+# b. Evaluasi fungsi g(h) pada setiap titik sampel
+Y <- g(H)
+
+# c. Hitung rata-rata sampel (Sample Mean)
+rata_rata_sampel <- mean(Y)
+
+# d. Estimasi Integral (I_hat = (b - a) * Sample Mean)
+I_estimasi_MC <- (b - a) * rata_rata_sampel
+
+# 4. Tampilkan Hasil
+print("--- Hasil Estimasi Volume Kayu Bakar ---")
+print(paste("Jumlah Sampel (N):", N))
+print(paste("Rentang Ketinggian (b-a):", (b-a), "meter"))
+print(paste("Estimasi Volume Rata-rata (Integral I_hat):", round(I_estimasi_MC, 4), "m^3"))
+```
+
+## KASUS III
+
+```{r kasus-3-seperempat-lingkaran}
+# Definisi fungsi
+f <- function(x) sqrt(1 - x^2)
+
+# Nilai eksak (luas seperempat lingkaran)
+nilai_eksak <- pi/4
+
+# Variasi ukuran sampel
+N_vals <- c(10, 100, 1000, 10000)
+
+# Estimasi Monte Carlo untuk setiap N
+hasil <- sapply(N_vals, function(N){
+ U <- runif(N)   # Generate sampel acak U(0,1)
+ mean(f(U))      # Rata-rata nilai fungsi
+})
+
+# Hitung error absolut
+error <- abs(nilai_eksak - hasil)
+
+# Tampilkan hasil
+hasil_df <- data.frame(
+ N = N_vals,
+ Estimasi = round(hasil, 4),
+ Nilai_Eksak = round(nilai_eksak, 4),
+ Error = round(error, 4)
+)
+print(hasil_df)
+```
+
+## KASUS IV
+
+```{r kasus-4-sinc-konvergensi}
+# Analisis Galat dan Konvergensi untuk f(x) = sinc(x)
+f <- function(x) {
+ # Fungsi sinc(x) = sin(πx)/(πx)
+ # Penanganan khusus untuk x = 0 (limitnya adalah 1)
+ ifelse(x == 0, 1, sin(pi * x) / (pi * x))
+}
+
+# Nilai eksak: ∫₀¹ sinc(x) dx = Si(π)/π ≈ 0.902823
+# dimana Si adalah integral sinus
+nilai_eksak <- 0.902823 # Nilai referensi dari perhitungan analitik
+N_vals <- 10^(1:5)      # 10, 100, 1000, 10000, 100000
+n_rep <- 100
+hasil_matrix <- matrix(0, nrow = n_rep, ncol = length(N_vals))
+
+for (i in 1:n_rep) {
+ for (j in 1:length(N_vals)) {
+ N <- N_vals[j]
+ U <- runif(N)
+ hasil_matrix[i, j] <- mean(f(U))
+ }
+}
+
+rmse <- sqrt(colMeans((hasil_matrix - nilai_eksak)^2))
+
+plot(log10(N_vals), log10(rmse),
+ type = "b", pch = 19,
+ xlab = "log10(N)",
+ ylab = "log10(RMSE)",
+ main = "Konvergensi Monte Carlo untuk f(x) = sinc(x)")
+
+abline(a = log10(rmse[1]) + 0.5*log10(N_vals[1]),
+ b = -0.5, col = "red", lty = 2)
+
+legend("topright",
+ legend = c("Observasi", "Teoritis: slope = -0.5"),
+ col = c("black", "red"), lty = c(1, 2), pch = c(19, NA))
+```

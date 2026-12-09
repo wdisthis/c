@@ -1,0 +1,68 @@
+KOMPUTASI STATISTIK (m1.Rmd - m9.Rmd)
+│
+├── m1.Rmd : Algoritma Pemrograman Iteratif & Pengembangan Fungsi R
+│   ├── Bagian A. Algoritma Pemrograman Iteratif
+│   │   ├── Perulangan (for, while, repeat, break, next)
+│   │   ├── Faktorial & Deret Fibonacci Iteratif
+│   │   ├── Pengecekan Bilangan Prima & Bubble Sort
+│   │   └── Mean & Simpangan Baku Iteratif
+│   └── Bagian B. Pengembangan Pemrograman Fungsi R
+│       ├── Fungsi Dasar, Argumen Default, & Return List
+│       ├── Validasi Input (stop/warning) & Error Handling (tryCatch)
+│       ├── Fungsi Rekursif & Argumen Variabel (...)
+│       ├── Fungsi Anonim, Keluarga apply(), & Closure
+│       └── Fungsi Statistik Kustom (CV & Standardisasi)
+│
+├── m2.Rmd : Data Wrangling (tidyverse: dplyr & tidyr)
+│   ├── Menciptakan Variabel Baru (mutate, case_when, ifelse)
+│   ├── Subsetting Data (select, filter)
+│   ├── Sorting Data (arrange, desc)
+│   ├── Recording Data (as.data.frame, ekstraksi kolom)
+│   ├── Merging Data (left_join)
+│   └── Reshaping Data (pivot_wider, pivot_longer)
+│
+├── m3.Rmd : Visualisasi Data (Base R & ggplot2)
+│   ├── Base R Plots
+│   │   ├── Scatter Plot (+ regresi), Line Plot, & Histogram
+│   │   ├── Density Plot, Boxplot, Bar Plot, & Pie Chart
+│   │   └── Multi-panel (par), Matriks Scatter (pairs), & Heatmap
+│   └── ggplot2
+│       ├── Scatter Plot + Smooth Line (geom_point, geom_smooth)
+│       ├── Histogram & Boxplot (geom_histogram, geom_boxplot)
+│       └── Faceting (facet_wrap)
+│
+├── m4.Rmd : Pembangkitan Bilangan Acak & Simulasi
+│   ├── Reproduktibilitas (set.seed) & Sampling (sample)
+│   ├── Pembangkit Bawaan R (runif, rnorm, rbinom, rpois, rexp)
+│   ├── Algoritma Pembangkit Manual
+│   │   ├── Linear Congruential Generator (LCG)
+│   │   ├── Metode Transformasi Invers (Eksponensial)
+│   │   ├── Metode Box-Muller (Normal Baku)
+│   │   └── Metode Accept-Reject (Beta)
+│   └── Uji Kesesuaian (ks.test, Q-Q Plot) & Simulasi Dua Dadu
+│
+├── m5.Rmd : Resampling Methods: Jackknife
+│   ├── Konsep Dasar (rnorm, sample, penghapusan elemen vektor)
+│   ├── Kasus 1 : Estimasi Jackknife, Bias, & Variansi untuk Mean
+│   └── Kasus 2 : Estimasi Jackknife, Bias, & Variansi untuk Median
+│
+├── m6.Rmd : Resampling Methods: Bootstrap
+│   ├── Kasus 1 : Selang Kepercayaan 95% untuk Rata-rata
+│   ├── Kasus 2 : Selang Kepercayaan 95% untuk Variansi
+│   └── Kasus 3 : Selang Kepercayaan 95% untuk Koefisien Regresi (Slope)
+│
+├── m7.Rmd : Numerical Integration 1
+│   ├── Metode Riemann Fleksibel (Kiri, Kanan, Tengah)
+│   ├── Metode Trapesium Majemuk (Composite Trapezoid)
+│   └── Metode Simpson 1/3 Majemuk
+│
+├── m8.Rmd : Numerical Integration 2
+│   ├── Metode Simpson 3/8 Komposit
+│   ├── Metode Boole Komposit
+│   └── Metode Romberg Integration (Richardson Extrapolation)
+│
+└── m9.Rmd : Simulation & Monte Carlo Integration
+    ├── Kasus 1 : Estimasi Integral Definit Dasar
+    ├── Kasus 2 : Estimasi Volume Rata-rata Kayu Bakar
+    ├── Kasus 3 : Aproksimasi Luas Seperempat Lingkaran (pi/4)
+    └── Kasus 4 : Analisis Galat (RMSE) & Konvergensi Fungsi sinc(x)

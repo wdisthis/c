@@ -1,0 +1,149 @@
+---
+title: "Modul 3 Komputasi Statistik: Visualisasi Data"
+output: html_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+library(reticulate)
+```
+
+> Catatan: modul ini disusun ulang (bukan dari PDF sumber). Kode memakai **R**
+> dan dataset bawaan R (`mtcars`, `iris`, `airquality`), sehingga tidak perlu file eksternal.
+> `reticulate` tetap dimuat di setup chunk.
+
+## Data
+
+```{r data}
+data(mtcars)
+data(iris)
+head(mtcars)
+head(iris)
+```
+
+## Scatter plot
+
+```{r scatter-plot}
+plot(mtcars$wt, mtcars$mpg,
+     main = "Hubungan Bobot Mobil dan Konsumsi BBM",
+     xlab = "Bobot (1000 lbs)",
+     ylab = "Miles per Gallon",
+     pch = 19, col = "steelblue")
+abline(lm(mpg ~ wt, data = mtcars), col = "red", lwd = 2)
+```
+
+## Line plot
+
+```{r line-plot}
+x <- 1:20
+y <- cumsum(c(0, diff(mtcars$mpg[1:20])))
+plot(x, y, type = "l", col = "darkgreen", lwd = 2,
+     main = "Contoh Line Plot", xlab = "Indeks", ylab = "Nilai Kumulatif")
+points(x, y, pch = 16)
+```
+
+## Histogram
+
+```{r histogram}
+hist(mtcars$mpg,
+     breaks = 10,
+     main = "Histogram Miles per Gallon",
+     xlab = "mpg",
+     col = "lightblue", border = "white")
+```
+
+## Density plot
+
+```{r density-plot}
+d <- density(mtcars$mpg)
+plot(d, main = "Density Plot mpg", xlab = "mpg")
+polygon(d, col = rgb(0.2, 0.4, 0.8, 0.4), border = "navy")
+```
+
+## Boxplot
+
+```{r boxplot}
+boxplot(mpg ~ cyl, data = mtcars,
+        main = "mpg Berdasarkan Jumlah Silinder",
+        xlab = "Jumlah Silinder", ylab = "mpg",
+        col = c("lightgreen", "lightyellow", "lightpink"))
+```
+
+## Bar plot
+
+```{r bar-plot}
+tabel_cyl <- table(mtcars$cyl)
+barplot(tabel_cyl,
+        main = "Jumlah Mobil per Silinder",
+        xlab = "Silinder", ylab = "Frekuensi",
+        col = "orange")
+```
+
+## Pie chart
+
+```{r pie-chart}
+pie(tabel_cyl,
+    labels = paste(names(tabel_cyl), "silinder"),
+    main = "Proporsi Mobil per Silinder",
+    col = c("tomato", "gold", "skyblue"))
+```
+
+## Beberapa plot dalam satu tampilan
+
+```{r par-mfrow}
+par(mfrow = c(1, 2))
+hist(iris$Sepal.Length, main = "Sepal Length", xlab = "cm", col = "lightblue")
+boxplot(Sepal.Length ~ Species, data = iris,
+        main = "Sepal Length per Spesies", col = "lightgreen")
+par(mfrow = c(1, 1))
+```
+
+## Matriks scatter plot
+
+```{r pairs-plot}
+pairs(iris[, 1:4],
+      main = "Matriks Scatter Plot Iris",
+      col = iris$Species, pch = 19)
+```
+
+## Heatmap korelasi
+
+```{r heatmap-korelasi}
+korelasi <- cor(mtcars[, c("mpg", "disp", "hp", "wt", "qsec")])
+round(korelasi, 2)
+heatmap(korelasi, Rowv = NA, Colv = NA, scale = "none",
+        main = "Heatmap Korelasi")
+```
+
+## Visualisasi dengan ggplot2
+
+```{r ggplot2-scatter}
+library(ggplot2)
+
+ggplot(mtcars, aes(x = wt, y = mpg, color = factor(cyl))) +
+  geom_point(size = 3) +
+  geom_smooth(method = "lm", se = FALSE) +
+  labs(title = "mpg vs Bobot Mobil",
+       x = "Bobot (1000 lbs)", y = "mpg", color = "Silinder") +
+  theme_minimal()
+```
+
+```{r ggplot2-histogram-boxplot}
+ggplot(iris, aes(x = Sepal.Length, fill = Species)) +
+  geom_histogram(bins = 15, alpha = 0.7, position = "identity") +
+  labs(title = "Distribusi Sepal Length", x = "cm", y = "Frekuensi") +
+  theme_minimal()
+
+ggplot(iris, aes(x = Species, y = Petal.Length, fill = Species)) +
+  geom_boxplot() +
+  labs(title = "Petal Length per Spesies", x = "Spesies", y = "cm") +
+  theme_minimal()
+```
+
+```{r ggplot2-facet}
+ggplot(mtcars, aes(x = hp, y = mpg)) +
+  geom_point(color = "steelblue") +
+  facet_wrap(~ cyl) +
+  labs(title = "mpg vs hp per Jumlah Silinder") +
+  theme_bw()
+```

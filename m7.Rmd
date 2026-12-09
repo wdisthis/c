@@ -1,0 +1,169 @@
+---
+title: "Modul Praktikum 7 Komputasi Statistik: Numerical Integration 1 - Metode Riemann, Trapesium, dan Simpson 1/3"
+output: html_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+library(reticulate)
+```
+
+> Catatan: seluruh kode sumber pada modul ini adalah kode **R**, bukan Python.
+> Agar sintaks tetap identik dengan sumber dan tidak error saat di-knit,
+> kode dipertahankan dalam chunk `{r}`. `reticulate` tetap dimuat di setup chunk.
+> Spasi sisipan hasil ekstraksi PDF (misalnya `riemann _ left`, `show _ steps`,
+> `%2 d`) dikembalikan ke bentuk valid (`riemann_left`, `show_steps`, `%2d`).
+
+## 3.3. Kode R: Riemann Fleksibel
+
+```{r riemann-fleksibel}
+# Fungsi Riemann Fleksibel
+riemann <- function(f, a, b, n = 10, type = "left") {
+  h <- (b - a) / n   # panjang tiap panel
+  sum <- 0           # inisialisasi penjumlahan
+
+  for (i in 1:n) {
+    # Tentukan titik x_i sesuai tipe
+    if (type == "left") {
+      x_i <- a + (i - 1) * h
+    } else if (type == "right") {
+      x_i <- a + i * h
+    } else if (type == "mid") {
+      x_i <- a + (i - 0.5) * h
+    } else {
+      stop("Tipe harus salah satu dari: 'left', 'right', atau 'mid'.")
+    }
+
+    sum <- sum + f(x_i)  # akumulasi nilai fungsi
+  }
+
+  return(sum * h)  # total luas aproksimasi
+}
+
+# Fungsi uji (sedang / medium)
+f <- function(x) exp(-x^2) + 2*x
+
+# Batas integrasi dan jumlah panel
+a <- 0
+b <- 2
+n <- 20
+
+# Hitung integral dengan tiga tipe
+riemann_left  <- riemann(f, a, b, n, type = "left")
+riemann_right <- riemann(f, a, b, n, type = "right")
+riemann_mid   <- riemann(f, a, b, n, type = "mid")
+
+# Bandingkan dengan hasil eksak
+result_exact <- integrate(f, lower = a, upper = b)
+cat("Riemann Kiri  :", riemann_left, "\n")
+cat("Riemann Kanan :", riemann_right, "\n")
+cat("Riemann Tengah:", riemann_mid, "\n")
+cat("Nilai Eksak   :", result_exact$value, "\n")
+```
+
+## 4.4. Kode R: Trapesium Majemuk
+
+```{r trapesium-majemuk}
+# ==============================================================
+
+trapezoid <- function(f, a, b, n = 10, show_steps = FALSE) {
+  # --- Validasi input ---
+  if (n < 1) stop("n harus lebih besar dari 0.")
+  if (!is.function(f)) stop("Argumen f harus berupa fungsi.")
+
+  # --- Panjang panel ---
+  h <- (b - a) / n
+
+  # --- Inisialisasi hasil penjumlahan ---
+  S <- f(a) + f(b)
+
+  # --- Perulangan untuk titik tengah ---
+  for (i in 1:(n - 1)) {
+    x_i <- a + i * h
+    S <- S + 2 * f(x_i)
+    if (show_steps) cat(sprintf("i=%2d | x_i = %.4f | f(x_i) =%.4f\n", i, x_i, f(x_i)))
+  }
+
+  # --- Hasil akhir ---
+  I <- (h / 2) * S
+  return(I)
+}
+
+# ==============================================================
+# Contoh penggunaan:
+# ==============================================================
+# Fungsi yang akan diintegralkan
+f <- function(x) exp(-x^2) + 2*x
+
+# Batas integrasi
+a <- 0
+b <- 2
+
+# Uji beberapa nilai n
+for (n in c(4, 8, 16, 32, 64)) {
+  I_approx <- trapezoid(f, a, b, n)
+  cat(sprintf("n = %2d | Hasil aproksimasi: %.6f\n", n, I_approx))
+}
+
+# ==============================================================
+# Perbandingan dengan hasil eksak bawaan R
+# ==============================================================
+I_exact <- integrate(f, lower = a, upper = b)$value
+cat(sprintf("\nNilai integral eksak (fungsi integrate): %.6f\n", I_exact))
+```
+
+## 4.10. Kode R: Simpson 1/3 Majemuk
+
+```{r simpson-13-majemuk}
+# ==============================================================
+
+simpson13 <- function(f, a, b, n = 10, show_steps = FALSE) {
+  # --- Validasi input ---
+  if (!is.function(f)) stop("Argumen f harus berupa fungsi.")
+  if (n %% 2 != 0) stop("Untuk Simpson 1/3, n harus GENAP.")
+  if (n < 2) stop("n minimal 2 (dan harus genap).")
+
+  # --- Panjang panel ---
+  h <- (b - a) / n
+
+  # --- Inisialisasi jumlah ---
+  S <- f(a) + f(b)
+
+  # --- Perulangan untuk titik dalam ---
+  for (i in 1:(n - 1)) {
+    x_i <- a + i * h
+    coef <- if (i %% 2 == 0) 2 else 4
+    S <- S + coef * f(x_i)
+    if (show_steps) {
+      cat(sprintf("i=%2d | x_i =%.4f | f(x_i) =%.6f | koef = %d\n",
+                  i, x_i, f(x_i), coef))
+    }
+  }
+
+  # --- Rumus akhir Simpson 1/3 ---
+  I <- (h / 3) * S
+  return(I)
+}
+
+# ==============================================================
+# Contoh penggunaan:
+# ==============================================================
+# Fungsi yang akan diintegralkan
+f <- function(x) exp(-x^2) + 2*x
+
+# Batas integrasi
+a <- 0
+b <- 2
+
+# Uji beberapa nilai panel (harus genap)
+for (n in c(4, 6, 8, 10, 20, 40)) {
+  I_approx <- simpson13(f, a, b, n)
+  cat(sprintf("n = %2d | Hasil : %.6f\n", n, I_approx))
+}
+
+# ==============================================================
+# Perbandingan dengan hasil eksak bawaan R
+# ==============================================================
+I_exact <- integrate(f, lower = a, upper = b)$value
+cat(sprintf("\nNilai integral eksak (fungsi integrate): %.6f\n", I_exact))
+```
