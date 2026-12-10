@@ -1,0 +1,455 @@
+---
+title: "Ujian Praktikum Komputasi Statistik — Pembahasan & Perbaikan"
+author: "Farhanah Hadaya Fatin (124450026) — Kelas RC"
+date: "Senin, 7 Desember 2026"
+output:
+  html_document:
+    toc: true
+    toc_float: true
+    number_sections: false
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE, message = FALSE, warning = FALSE)
+```
+
+# Nomor 1
+
+Library yang digunakan :
+
+**library (dplyr)**
+
+**library (tidyr)**
+
+Gunakan dataset `mtcars`. Ubah terlebih dahulu nama baris (nama mobil) menjadi kolom baru bernama `Mobil`.
+
+> **Evaluasi jawaban awal:** kurang tepat. `mutate()` dipanggil dengan argumen default (`.keep = c("all", ...)`, `.by = NULL`, dst.) yang disalin dari dokumentasi, dan `Nama_Mobil` tidak pernah didefinisikan, sehingga kolom `Mobil` tidak terbentuk. Nama mobil ada di `rownames(mtcars)`, jadi harus diambil dari sana.
+
+```{r}
+library(dplyr)
+library(tidyr)
+
+data(mtcars)
+mobil <- mtcars %>%
+  mutate(Mobil = rownames(mtcars)) %>%
+  relocate(Mobil)
+rownames(mobil) <- NULL
+head(mobil)
+```
+
+**Interpretasi:** dataset kini memiliki 32 baris dan 12 kolom; nama mobil yang sebelumnya hanya berupa nama baris sekarang menjadi variabel `Mobil` sehingga bisa dipakai untuk `select()`, `filter()`, dan lainnya.
+
+## Bagian A: Menciptakan Variabel Baru
+
+Dengan fungsi `mutate()`, buat tiga variabel baru:
+
+- **Efisiensi:** "Irit" jika mpg > 25, "Sedang" jika 15 < mpg ≤ 25, dan "Boros" jika mpg ≤ 15 (gunakan `case_when()`).
+- **Transmisi:** "Manual" jika am == 1 dan "Otomatis" jika am == 0 (gunakan `ifelse()`).
+- **Berat_kg:** berat mobil dalam kilogram, dengan Berat_kg = wt × 1000 × 0.4536 (dibulatkan 1 desimal).
+
+Tampilkan 6 baris pertama untuk kolom `Mobil`, `mpg`, `Efisiensi`, `Transmisi`, dan `Berat_kg`.
+
+> **Evaluasi jawaban awal:** kurang tepat.
+>
+> 1. Tidak memakai `mutate()` (memakai `$`), dan nama kolomnya salah ketik (`Efesiensi`, `Tansmisi`, `mtcarcs`).
+> 2. Syarat `mtcars$mpg < 25 && >15` tidak valid: `&&` hanya untuk skalar dan `>15` tidak punya operand kiri. Seharusnya `mpg > 15 & mpg <= 25`. Batas juga salah: soal meminta "Sedang" untuk mpg ≤ 25 dan "Boros" untuk mpg ≤ 15 (bukan `< 15`).
+> 3. Label Transmisi **terbalik**: am == 1 seharusnya "Manual".
+> 4. `Berat_kg` belum diisi.
+
+```{r}
+mobil <- mobil %>%
+  mutate(
+    Efisiensi = case_when(
+      mpg > 25             ~ "Irit",
+      mpg > 15 & mpg <= 25 ~ "Sedang",
+      mpg <= 15            ~ "Boros"
+    ),
+    Transmisi = ifelse(am == 1, "Manual", "Otomatis"),
+    Berat_kg  = round(wt * 1000 * 0.4536, 1)
+  )
+
+mobil %>%
+  select(Mobil, mpg, Efisiensi, Transmisi, Berat_kg) %>%
+  head(6)
+```
+
+**Interpretasi:** dari 6 mobil pertama, semuanya masuk kategori "Sedang" (mpg antara 18,1 dan 22,8). Tiga mobil pertama (Mazda RX4, Mazda RX4 Wag, Datsun 710) bertransmisi manual, sisanya otomatis. Berat berkisar ±1.050–1.570 kg; mobil yang lebih berat (Hornet Sportabout, Valiant) cenderung memiliki mpg lebih rendah.
+
+```{r}
+table(mobil$Efisiensi)
+```
+
+## Bagian B: Subsetting dan Sorting
+
+Ambil hanya mobil bertransmisi **Manual** dengan `hp > 100`, pilih kolom `Mobil`, `mpg`, `hp`, dan `Efisiensi`, lalu urutkan berdasarkan `mpg` secara **menurun (descending)**. Berapa banyak mobil yang memenuhi kriteria tersebut?
+
+> **Evaluasi jawaban awal:** salah. Kode yang ditulis adalah contoh dokumentasi `data.table` dengan data acak (`DT`), tidak berhubungan dengan `mtcars` maupun soal.
+
+```{r}
+manual_hp <- mobil %>%
+  filter(Transmisi == "Manual", hp > 100) %>%
+  select(Mobil, mpg, hp, Efisiensi) %>%
+  arrange(desc(mpg))
+
+manual_hp
+nrow(manual_hp)
+```
+
+**Interpretasi:** ada **`r nrow(manual_hp)` mobil** manual dengan hp > 100. Lotus Europa paling irit (30,4 mpg) meski bertenaga 113 hp, sedangkan Maserati Bora (335 hp) paling boros (15,0 mpg). Terlihat pola bahwa semakin besar tenaga (hp), konsumsi bahan bakar cenderung makin boros.
+
+## Bagian C: Reshaping Data
+
+Hitung jumlah mobil untuk setiap kombinasi `Efisiensi` dan `Transmisi` (format *long*), lalu ubah ke format *wide* dengan `pivot_wider()` sehingga kategori `Transmisi` menjadi kolom. Isi nilai yang kosong dengan 0. Setelah itu, kembalikan lagi ke format *long* menggunakan `pivot_longer()`.
+
+> **Evaluasi jawaban awal:** salah. Kode memakai dataset `warpbreaks` (contoh dokumentasi), bukan `mtcars`, dan tidak ada tahap menghitung jumlah, mengisi 0, maupun `pivot_longer()`.
+
+```{r}
+# 1. Format long: jumlah per kombinasi
+long_df <- mobil %>%
+  count(Efisiensi, Transmisi, name = "Jumlah")
+long_df
+
+# 2. Format wide: Transmisi jadi kolom, NA diisi 0
+wide_df <- long_df %>%
+  pivot_wider(names_from = Transmisi,
+              values_from = Jumlah,
+              values_fill = 0)
+wide_df
+
+# 3. Kembali ke format long
+long_lagi <- wide_df %>%
+  pivot_longer(cols = c(Manual, Otomatis),
+               names_to = "Transmisi",
+               values_to = "Jumlah")
+long_lagi
+```
+
+**Interpretasi:** semua mobil "Irit" (mpg > 25) bertransmisi manual; tidak ada mobil otomatis yang irit, sehingga sel tersebut diisi 0 lewat `values_fill = 0`. Sebaliknya, kategori "Boros" didominasi mobil otomatis (5 dari 6). Hasil `pivot_longer()` memuat 6 baris (3 Efisiensi × 2 Transmisi), termasuk kombinasi Irit–Otomatis = 0 yang tidak muncul di tabel long awal.
+
+## Bagian D: Algoritma Iteratif — Percabangan dan Perulangan
+
+Ambil vektor `hp` dari hasil soal (b). **Tanpa menggunakan** fungsi `max()`, `min()`, `sort()`, maupun `order()`:
+
+1. Cari nilai **maksimum** dan **minimum** `hp` menggunakan perulangan `for` dan percabangan `if`.
+2. Urutkan vektor `hp` tersebut dari **kecil ke besar** menggunakan perulangan bersarang (*nested loop*) seperti pada Kasus III Modul 1.
+3. Gunakan perulangan `repeat` dan `break` untuk menemukan **mobil pertama** pada dataset `mtcars` (urutan asli) yang memiliki `mpg < 15` dan `hp > 200`. Tampilkan nama mobil dan pada iterasi ke berapa mobil tersebut ditemukan.
+
+Cocokkan hasil butir 1–2 dengan fungsi bawaan `max()`, `min()`, dan `sort()`.
+
+> **Evaluasi jawaban awal:** salah. Kode yang ditulis adalah contoh dokumentasi `pmin()/pmax()` (fungsi Huber), tidak memakai `for`, `if`, `repeat`, maupun `break` sesuai soal.
+
+```{r}
+hp_vec <- manual_hp$hp
+hp_vec
+
+# 1. Maksimum & minimum dengan for + if
+maks <- hp_vec[1]
+mins <- hp_vec[1]
+for (i in 2:length(hp_vec)) {
+  if (hp_vec[i] > maks) maks <- hp_vec[i]
+  if (hp_vec[i] < mins) mins <- hp_vec[i]
+}
+cat("Maksimum hp:", maks, "\nMinimum hp :", mins, "\n")
+
+# 2. Bubble sort (nested loop), kecil ke besar
+hp_urut <- hp_vec
+n <- length(hp_urut)
+for (i in 1:(n - 1)) {
+  for (j in 1:(n - i)) {
+    if (hp_urut[j] > hp_urut[j + 1]) {
+      tmp            <- hp_urut[j]
+      hp_urut[j]     <- hp_urut[j + 1]
+      hp_urut[j + 1] <- tmp
+    }
+  }
+}
+hp_urut
+
+# 3. repeat + break pada mtcars urutan asli
+i <- 0
+repeat {
+  i <- i + 1
+  if (i > nrow(mtcars)) {
+    cat("Tidak ada mobil yang memenuhi kriteria\n")
+    break
+  }
+  if (mtcars$mpg[i] < 15 & mtcars$hp[i] > 200) {
+    cat("Mobil pertama:", rownames(mtcars)[i],
+        "| mpg =", mtcars$mpg[i], "| hp =", mtcars$hp[i],
+        "| ditemukan pada iterasi ke-", i, "\n")
+    break
+  }
+}
+
+# Pencocokan dengan fungsi bawaan
+c(maks == max(hp_vec), mins == min(hp_vec))
+identical(hp_urut, sort(hp_vec))
+```
+
+**Interpretasi:** nilai maksimum hp adalah `r maks` (Maserati Bora) dan minimum `r mins` (Lotus Europa). Hasil *bubble sort* identik dengan `sort()`, dan maks/min sama dengan `max()`/`min()` (semua `TRUE`), sehingga algoritma manual sudah benar. Mobil pertama di `mtcars` dengan mpg < 15 dan hp > 200 adalah **Duster 360** (mpg 14,3; hp 245), ditemukan pada **iterasi ke-7**.
+
+# Nomor 2
+
+Dibawah ini merupakan code R untuk membangkitkan 1000 bilangan acak dari distribusi f(x)=6x(1-x), 0≤x≤1, menggunakan Acceptance-Rejection Method dengan proposal X ~Uniform (0,1) dan batas atas (M=1,5). Lengkapi dan perbaiki code R tersebut, lalu tampilkan outputnya.
+
+```{r, eval=FALSE}
+set.seed (123)
+
+# Jumlah sampel yang ingin dihasilkan
+N <- 1000
+
+# Fungsi f(x)
+f <- function(x){
+  6*x*(1-x)
+}
+
+# Vektor untuk menyimpan sampel yang diterima
+accepted <- c()
+
+while(length(accepted) < N){
+
+  # 1. Kandidat X dari Uniform(0,1)
+  X <- runif(1)
+
+  # 2. U dari Uniform(0,1)
+  U <-runif(1)
+
+  # 3. Acceptance-Rejection
+  # f(x) = 6x(1-x), proposal g(x)=1, M=1.5
+  if(U <= f(X)/1.5){
+
+  accepted <- c(0, 0.2)
+  }
+}
+
+# Histogram sampel
+hist(x, freq = FALSE, ylim = c(0, 0.2))
+    probability = TRUE,
+    breaks = 20,
+    col = "lightblue",
+    main = "Histogram Acceptance-Rejection",
+    xlab = "x")
+
+# Overlay kurva densitas teoritis
+curve(6*x*(1-x),
+    from = 0,
+    to = 1,
+    add = TRUE,
+    col = "red",
+    lwd = 2)
+
+# Menampilkan ringkasan hasil simulasi
+summary(accepted)
+
+# Menampilkan jumlah sampel yang dihasilkan
+length(accepted)
+```
+
+> **Kesalahan pada kode:**
+>
+> 1. `accepted <- c(0, 0.2)` menimpa vektor terus-menerus sehingga panjangnya selalu 2 → **loop tak berhenti**. Seharusnya `accepted <- c(accepted, X)`.
+> 2. `hist(x, ...)` memakai objek `x` yang tidak ada; seharusnya `hist(accepted, ...)`.
+> 3. Kurung `hist()` tertutup terlalu awal setelah `ylim`, sehingga argumen berikutnya error.
+> 4. `ylim = c(0, 0.2)` terlalu kecil; puncak f(x) = 1,5, jadi pakai `ylim = c(0, 2)`.
+> 5. `freq = FALSE` dan `probability = TRUE` sama fungsinya; cukup salah satu.
+
+**Kode yang diperbaiki:**
+
+```{r}
+set.seed(123)
+
+N <- 1000
+f <- function(x) 6 * x * (1 - x)
+M <- 1.5
+
+accepted <- c()
+percobaan <- 0
+
+while (length(accepted) < N) {
+  X <- runif(1)          # kandidat dari g(x) = Uniform(0,1)
+  U <- runif(1)
+  percobaan <- percobaan + 1
+  if (U <= f(X) / (M * 1)) {   # g(x) = 1
+    accepted <- c(accepted, X)
+  }
+}
+
+hist(accepted,
+     probability = TRUE,
+     breaks = 20,
+     ylim = c(0, 2),
+     col = "lightblue",
+     main = "Histogram Acceptance-Rejection",
+     xlab = "x")
+curve(6 * x * (1 - x), from = 0, to = 1,
+      add = TRUE, col = "red", lwd = 2)
+
+summary(accepted)
+length(accepted)
+
+# Evaluasi tambahan
+c(acceptance_rate = N / percobaan, teoritis = 1 / M)
+c(mean_sampel = mean(accepted), mean_teoritis = 0.5)
+c(var_sampel = var(accepted), var_teoritis = 0.05)
+```
+
+**Interpretasi:**
+
+- Diperoleh tepat **1000 sampel**. Histogram berbentuk simetris seperti lonceng dengan puncak di sekitar x = 0,5 dan mengikuti kurva merah f(x) = 6x(1−x), artinya sampel sesuai distribusi target (ini adalah Beta(2,2)).
+- M = 1,5 sudah optimal karena max f(x) = f(0,5) = 1,5. Peluang penerimaan teoritis = 1/M ≈ 0,667; dibutuhkan sekitar `r percobaan` percobaan, dengan *acceptance rate* empiris `r round(N/percobaan, 3)`.
+- Rata-rata sampel (`r round(mean(accepted), 4)`) dan variansinya (`r round(var(accepted), 4)`) mendekati nilai teoritis E(X) = 0,5 dan Var(X) = 0,05, sehingga metode bekerja dengan baik.
+
+# Nomor 3
+
+Gunakan set.seed(2026) **satu kali** di awal chunk soal 2(a).
+
+## Bagian A: Distribusi bawaan R
+
+Sebuah mesin produksi menghasilkan barang cacat dengan peluang 0,1. Dari setiap batch diambil **20 barang** secara acak. Misalkan $X$ adalah banyaknya barang cacat, $X \sim \text{Binomial}(20;\ 0{,}1)$.
+
+1. Hitung secara teoritis $P(X \le 2)$, $P(3 \le X \le 6)$, dan $P(X = 4)$ menggunakan pbinom() dan dbinom().
+2. Bangkitkan **5000** bilangan acak dari distribusi tersebut dengan rbinom(), lalu hitung proporsi empiris untuk ketiga peluang di atas.
+3. Sajikan perbandingan teoritis vs empiris dalam satu data frame.
+
+set.seed(2026)
+
+> **Evaluasi jawaban awal:** salah. Kode adalah contoh dokumentasi `pbinom` untuk Binomial(100; 0,5) dan plot log-density, bukan Binomial(20; 0,1) sesuai soal.
+
+```{r}
+set.seed(2026)
+
+n <- 20; p <- 0.1
+
+# 1. Peluang teoritis
+p1 <- pbinom(2, n, p)                       # P(X <= 2)
+p2 <- pbinom(6, n, p) - pbinom(2, n, p)     # P(3 <= X <= 6)
+p3 <- dbinom(4, n, p)                       # P(X = 4)
+
+# 2. Simulasi 5000 bilangan acak
+x_sim <- rbinom(5000, n, p)
+e1 <- mean(x_sim <= 2)
+e2 <- mean(x_sim >= 3 & x_sim <= 6)
+e3 <- mean(x_sim == 4)
+
+# 3. Perbandingan
+banding <- data.frame(
+  Peluang   = c("P(X <= 2)", "P(3 <= X <= 6)", "P(X = 4)"),
+  Teoritis  = round(c(p1, p2, p3), 4),
+  Empiris   = round(c(e1, e2, e3), 4)
+)
+banding$Selisih <- round(abs(banding$Teoritis - banding$Empiris), 4)
+banding
+```
+
+**Interpretasi:**
+
+- $P(X \le 2) \approx 0{,}677$: sekitar 68% batch berisi paling banyak 2 barang cacat. Wajar karena rata-rata cacat per batch hanya $np = 2$.
+- $P(3 \le X \le 6) \approx 0{,}321$: sekitar 32% batch berisi 3–6 barang cacat; peluang lebih dari 6 cacat sangat kecil (≈ 0,24%).
+- $P(X = 4) \approx 0{,}090$: sekitar 9% batch berisi tepat 4 barang cacat.
+- Proporsi empiris dari 5000 simulasi sangat dekat dengan nilai teoritis (selisih umumnya < 0,01). Ini sesuai Hukum Bilangan Besar: makin banyak sampel, proporsi empiris makin mendekati peluang sebenarnya.
+
+## Bagian B: Inverse transform — kasus kontinu
+
+Suatu peubah acak $X$ memiliki PDF
+
+> *Catatan:* rumus PDF pada lembar soal tidak terbaca (gambar kosong). Dari petunjuk $E(X) = 3/4$, PDF yang konsisten adalah $f(x) = 3x^2,\ 0 \le x \le 1$ (karena $\int_0^1 x \cdot 3x^2\,dx = 3/4$). Jika PDF di soal asli berbeda, ganti fungsi `f` dan `Finv` di bawah.
+
+1. Turunkan CDF $F(x)$ dan inversnya $F^{-1}(u)$ (tuliskan langkahnya dalam teks/LaTeX).
+2. Bangkitkan **1000** sampel $X$ dengan metode *inverse transform* menggunakan runif().
+3. Bandingkan rata-rata sampel dengan rata-rata teoritis $E(X) = 3/4$.
+4. Buat histogram (probability = TRUE) dan tumpangkan kurva $f(x)$ dengan curve(..., add = TRUE).
+
+*Penurunan CDF dan invers:*
+
+$$
+F(x) = \int_0^x 3t^2\,dt = \left[t^3\right]_0^x = x^3, \qquad 0 \le x \le 1
+$$
+
+Misalkan $U = F(X) \sim \text{Uniform}(0,1)$, maka
+
+$$
+u = x^3 \;\Rightarrow\; x = F^{-1}(u) = u^{1/3}
+$$
+
+Rata-rata teoritis:
+
+$$
+E(X) = \int_0^1 x \cdot 3x^2\,dx = \left[\tfrac{3}{4}x^4\right]_0^1 = \tfrac{3}{4}
+$$
+
+```{r}
+f    <- function(x) 3 * x^2
+Finv <- function(u) u^(1/3)
+
+u <- runif(1000)
+x_kont <- Finv(u)
+
+c(mean_sampel = mean(x_kont), mean_teoritis = 3/4)
+
+hist(x_kont, probability = TRUE, breaks = 20,
+     col = "lightblue", ylim = c(0, 3),
+     main = "Inverse Transform: f(x) = 3x^2",
+     xlab = "x")
+curve(3 * x^2, from = 0, to = 1, add = TRUE, col = "red", lwd = 2)
+```
+
+**Interpretasi:** rata-rata sampel (`r round(mean(x_kont), 4)`) sangat dekat dengan nilai teoritis 0,75. Histogram condong ke kiri (miring negatif): frekuensi makin tinggi saat x mendekati 1, dan bentuknya mengikuti kurva $f(x) = 3x^2$. Ini menunjukkan metode inverse transform berhasil membangkitkan sampel dari distribusi target.
+
+## Inverse transform — kasus diskret
+
+Banyaknya pelanggan yang datang ke sebuah loket per menit memiliki distribusi berikut:
+
+| $x$        | 0   | 1   | 2   | 3   |
+|------------|-----|-----|-----|-----|
+| $P(X = x)$ | 0,1 | 0,3 | 0,4 | 0,2 |
+
+1. Tentukan probabilitas kumulatif $F(x)$.
+2. Bangkitkan **1000** sampel menggunakan metode *inverse transform* diskret (boleh memakai findInterval() atau perulangan for + if).
+3. Tampilkan tabel frekuensi relatif hasil simulasi dan bandingkan dengan peluang teoritis.
+4. Buat diagram batang (barplot()) dari frekuensi relatif hasil simulasi.
+
+```{r}
+nilai <- 0:3
+prob  <- c(0.1, 0.3, 0.4, 0.2)
+
+# 1. CDF
+Fx <- cumsum(prob)
+data.frame(x = nilai, P = prob, F = Fx)
+
+# 2. Inverse transform diskret: X = x terkecil dengan F(x) >= U
+u <- runif(1000)
+x_disk <- nilai[findInterval(u, c(0, Fx), left.open = TRUE)]
+
+# (alternatif dengan for + if, hasil sama)
+x_for <- numeric(1000)
+for (i in 1:1000) {
+  for (k in seq_along(Fx)) {
+    if (u[i] <= Fx[k]) { x_for[i] <- nilai[k]; break }
+  }
+}
+identical(x_disk, x_for)
+
+# 3. Frekuensi relatif vs teoritis
+frek_rel <- as.numeric(table(factor(x_disk, levels = nilai))) / 1000
+data.frame(x = nilai, Teoritis = prob, Simulasi = frek_rel,
+           Selisih = round(abs(prob - frek_rel), 3))
+
+c(mean_sampel = mean(x_disk), mean_teoritis = sum(nilai * prob))
+
+# 4. Barplot
+barplot(frek_rel, names.arg = nilai, col = "lightblue",
+        ylim = c(0, 0.5), xlab = "Banyak pelanggan per menit",
+        ylab = "Frekuensi relatif",
+        main = "Frekuensi Relatif Hasil Simulasi")
+points(seq(0.7, by = 1.2, length.out = 4), prob,
+       pch = 19, col = "red")
+legend("topright", legend = c("Simulasi", "Teoritis"),
+       fill = c("lightblue", NA), border = c("black", NA),
+       pch = c(NA, 19), col = c(NA, "red"))
+```
+
+**Interpretasi:**
+
+- CDF: $F(0) = 0{,}1$; $F(1) = 0{,}4$; $F(2) = 0{,}8$; $F(3) = 1$.
+- Frekuensi relatif hasil simulasi mendekati peluang teoritis (selisih kecil, umumnya < 0,03). Nilai yang paling sering muncul adalah **2 pelanggan per menit** (≈ 40%), sedangkan 0 pelanggan paling jarang (≈ 10%).
+- Rata-rata sampel mendekati nilai harapan teoritis $E(X) = 1{,}7$ pelanggan per menit, sehingga simulasi inverse transform diskret sudah sesuai dengan distribusi yang diberikan.
